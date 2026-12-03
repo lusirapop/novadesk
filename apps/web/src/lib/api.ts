@@ -16,16 +16,73 @@ export type TicketListItem = {
   customer: { id: string; name: string }
   contract: { id: string; number: string; tier: ContractTier; tierLabel: string }
   engineer: { id: string; name: string; initials: string } | null
-  sla: { state: SlaState; label: string; target: string; usedPercent: number }
+  sla: {
+    state: SlaState
+    label: string
+    target: string
+    usedPercent: number
+    remainingMinutes: number
+  }
 }
 
-type ApiError = { error: { code: string; message: string } }
+export type Customer = { id: string; name: string }
+
+export type Contract = {
+  id: string
+  number: string
+  customerId: string
+  tier: ContractTier
+  startDate: string
+  endDate: string
+}
+
+export const TICKET_CHANNELS = ['phone', 'email', 'line', 'portal'] as const
+export type TicketChannel = (typeof TICKET_CHANNELS)[number]
+
+export type CreateTicketBody = {
+  customerId: string
+  contractId: string
+  title: string
+  priority: 1 | 2 | 3 | 4
+  channel: TicketChannel
+  requiresOnsite: boolean
+}
+
+export type CreatedTicket = { code: string }
+
+type ApiErrorBody = { error: { code: string; message: string } }
+
+/** Error จาก API พร้อม code และข้อความภาษาไทยที่ API ตอบมา */
+export class ApiError extends Error {
+  constructor(
+    readonly code: string,
+    message: string
+  ) {
+    super(message)
+    this.name = 'ApiError'
+  }
+}
+
+const toApiError = async (res: Response, path: string) => {
+  const body = (await res.json().catch(() => null)) as ApiErrorBody | null
+  return new ApiError(
+    body?.error.code ?? `HTTP_${res.status}`,
+    body?.error.message ?? `เรียก ${path} ไม่สำเร็จ (${res.status})`
+  )
+}
 
 export const getJson = async <T>(path: string, signal?: AbortSignal): Promise<T> => {
   const res = await fetch(path, { signal })
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as ApiError | null
-    throw new Error(body?.error.message ?? `เรียก ${path} ไม่สำเร็จ (${res.status})`)
-  }
+  if (!res.ok) throw await toApiError(res, path)
+  return (await res.json()) as T
+}
+
+export const postJson = async <T>(path: string, body: unknown): Promise<T> => {
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  })
+  if (!res.ok) throw await toApiError(res, path)
   return (await res.json()) as T
 }
