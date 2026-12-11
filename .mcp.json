@@ -9,8 +9,11 @@
         "--transport",
         "stdio",
         "--config",
-        "${CLAUDE_PROJECT_DIR}/dbhub.toml"
-      ]
+        "${CLAUDE_PROJECT_DIR:-.}/dbhub.toml"
+      ],
+      "env": {
+        "CLAUDE_PROJECT_DIR": "${CLAUDE_PROJECT_DIR:-.}"
+      }
     },
     "playwright": {
       "type": "stdio",

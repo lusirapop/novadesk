@@ -86,3 +86,76 @@ export const postJson = async <T>(path: string, body: unknown): Promise<T> => {
   if (!res.ok) throw await toApiError(res, path)
   return (await res.json()) as T
 }
+
+// ---------- รายละเอียด Ticket และการส่งช่าง (Day 2) ----------
+
+export type EngineerTeam = 'network' | 'server' | 'onsite'
+export type EngineerStatus = 'available' | 'busy' | 'en_route' | 'onsite' | 'off'
+
+export type EngineerSummary = {
+  id: string
+  name: string
+  initials: string
+  team: EngineerTeam
+  status: EngineerStatus
+}
+
+export type TicketEvent = {
+  id: number
+  kind: 'customer_message' | 'reply' | 'internal_note' | 'system'
+  author: string
+  body: string
+  createdAt: string
+}
+
+export type SlaStep = {
+  key: 'reported' | 'ack' | 'onsite' | 'resolve'
+  name: string
+  targetMinutes: number | null
+  dueAt: string | null
+  doneAt: string | null
+  metTarget: boolean | null
+}
+
+export type TicketDetail = {
+  id: number
+  code: string
+  title: string
+  priority: 1 | 2 | 3 | 4
+  status: TicketStatus
+  channel: TicketChannel
+  requiresOnsite: boolean
+  pausedReason: string | null
+  reportedAt: string
+  customer: { id: string; name: string; contactName: string }
+  contract: Contract
+  site: { id: string; name: string; address: string } | null
+  engineer: EngineerSummary | null
+  sla: {
+    state: SlaState
+    remainingMinutes: number
+    label: string
+    /** ระยะ SLA เช่น "SLA 2 ชม." หรือเหตุผลที่หยุดนับเมื่อ state เป็น paused */
+    target: string
+    usedPercent: number
+  }
+  slaSteps: { steps: SlaStep[]; currentIndex: number }
+  events: TicketEvent[]
+}
+
+export type EngineerSuggestion = {
+  engineer: EngineerSummary
+  distanceKm: number
+  etaMinutes: number
+  sameCustomer: boolean
+  fitsSla: boolean
+  lateByMinutes: number
+}
+
+export type EngineerSuggestions = {
+  ticket: { code: string; siteId: string; onsiteRemainingMinutes: number }
+  items: EngineerSuggestion[]
+}
+
+export type DispatchStatus = 'assigned' | 'en_route' | 'onsite' | 'done'
+export type Dispatch = { id: number; engineerId: string; status: DispatchStatus }
