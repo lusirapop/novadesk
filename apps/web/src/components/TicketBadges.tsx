@@ -42,7 +42,7 @@ export const StatusLabel = ({ status, label }: { status: TicketStatus; label: st
   const Icon = STATUS_ICONS[status]
   return (
     <span
-      className={`inline-flex items-center gap-1.5 text-sm ${status === 'new' ? 'text-brand' : 'text-ink-2'}`}
+      className={`inline-flex items-center gap-1.5 text-sm whitespace-nowrap ${status === 'new' ? 'text-brand' : 'text-ink-2'}`}
     >
       <Icon aria-hidden="true" className="size-3.5" />
       {label}
