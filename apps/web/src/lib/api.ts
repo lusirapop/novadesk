@@ -77,6 +77,16 @@ export const getJson = async <T>(path: string, signal?: AbortSignal): Promise<T>
   return (await res.json()) as T
 }
 
+export const patchJson = async <T>(path: string, body: unknown): Promise<T> => {
+  const res = await fetch(path, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  })
+  if (!res.ok) throw await toApiError(res, path)
+  return (await res.json()) as T
+}
+
 export const postJson = async <T>(path: string, body: unknown): Promise<T> => {
   const res = await fetch(path, {
     method: 'POST',
@@ -112,6 +122,8 @@ export type SlaStep = {
   key: 'reported' | 'ack' | 'onsite' | 'resolve'
   name: string
   targetMinutes: number | null
+  /** นับเฉพาะเวลาทำการหรือไม่ (Standard, Basic และขั้นแก้ไขเสร็จของ P4) */
+  businessTime: boolean
   dueAt: string | null
   doneAt: string | null
   metTarget: boolean | null
@@ -138,6 +150,8 @@ export type TicketDetail = {
     /** ระยะ SLA เช่น "SLA 2 ชม." หรือเหตุผลที่หยุดนับเมื่อ state เป็น paused */
     target: string
     usedPercent: number
+    /** remainingMinutes เป็นนาทีทำการหรือไม่ */
+    businessTime: boolean
   }
   slaSteps: { steps: SlaStep[]; currentIndex: number }
   events: TicketEvent[]
@@ -159,3 +173,34 @@ export type EngineerSuggestions = {
 
 export type DispatchStatus = 'assigned' | 'en_route' | 'onsite' | 'done'
 export type Dispatch = { id: number; engineerId: string; status: DispatchStatus }
+
+// ---------- SLA วันนี้และการแจ้งเตือน (Day 3) ----------
+
+export type SlaSummary = {
+  compliance30d: { percent: number; met: number; total: number; target: number }
+  breachNow: { count: number; longestMinutes: number }
+  breachWithinHour: { count: number; unassigned: number }
+  paused: { count: number; longestMinutes: number }
+  breachByCustomer30d: { customerId: string; name: string; count: number }[]
+}
+
+export type NotificationRuleKind = 'risk' | 'eta_late' | 'breach' | 'premium_p1_unassigned'
+
+export type NotificationRule = {
+  id: string
+  kind: NotificationRuleKind
+  name: string
+  description: string
+  enabled: boolean
+}
+
+export type AppNotification = {
+  id: number
+  ruleId: string
+  ticketCode: string
+  stage: string
+  state: string
+  message: string
+  createdAt: string
+  readAt: string | null
+}

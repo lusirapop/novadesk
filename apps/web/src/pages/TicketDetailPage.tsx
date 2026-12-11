@@ -104,17 +104,20 @@ const EventItem = ({ event, now }: { event: TicketEvent; now: Date }) => {
 const NextSlaPanel = ({ ticket, now }: { ticket: TicketDetail; now: Date }) => {
   const { steps, currentIndex } = ticket.slaSteps
   const step = steps[currentIndex]
-  if (!step || step.targetMinutes === null || !step.dueAt) {
+  // หยุดนับ (รอลูกค้า): ไม่แสดงเวลาครบกำหนด แสดงเหตุผลแทน (design.md หัวข้อ 5)
+  const paused = ticket.sla.state === 'paused'
+  if (!step || step.targetMinutes === null || (!paused && !step.dueAt)) {
     return (
       <Panel title="SLA ขั้นถัดไป">
         <p className="p-4 text-ink-2">{ticket.sla.label}</p>
       </Panel>
     )
   }
-  // หยุดนับ (รอลูกค้า): ไม่แสดงเวลาครบกำหนด แสดงเหตุผลแทน (design.md หัวข้อ 5)
-  const paused = ticket.sla.state === 'paused'
   return (
-    <Panel title="SLA ขั้นถัดไป" aside={`${step.name}ภายใน ${formatDuration(step.targetMinutes)}`}>
+    <Panel
+      title="SLA ขั้นถัดไป"
+      aside={`${step.name}ภายใน ${formatDuration(step.targetMinutes, step.businessTime)}`}
+    >
       <div className="p-4">
         <p className={`mb-2 text-lg font-semibold ${SLA_TEXT[ticket.sla.state]}`}>
           {paused ? `${step.name} หยุดนับ` : ticket.sla.label}
@@ -130,7 +133,9 @@ const NextSlaPanel = ({ ticket, now }: { ticket: TicketDetail; now: Date }) => {
           <div className="fuse-label">
             <span>รับแจ้ง {formatDateTime(ticket.reportedAt, now)}</span>
             <span>
-              {paused ? ticket.sla.target : `ครบกำหนด ${formatDateTime(step.dueAt, now)}`}
+              {paused || !step.dueAt
+                ? ticket.sla.target
+                : `ครบกำหนด ${formatDateTime(step.dueAt, now)}`}
             </span>
           </div>
         </div>

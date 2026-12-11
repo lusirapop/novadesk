@@ -44,18 +44,29 @@ export const formatDateTime = (iso: string, reference: Date) => {
   return key === bangkokDateKey(reference) ? time : `${formatThaiDate(key)} ${time}`
 }
 
-/** ระยะเวลาไม่เกิน 2 หน่วย เช่น "25 นาที", "1 ชม. 15 นาที", "2 วัน 3 ชม." (design.md หัวข้อ 5) */
-export const formatDuration = (minutes: number) => {
+const BUSINESS_DAY_MINUTES = 9 * 60
+
+/**
+ * ระยะเวลาไม่เกิน 2 หน่วย (design.md หัวข้อ 5, R6) ตรงกับ formatDuration ของ API
+ * นาฬิกา: "25 นาที", "1 ชม. 15 นาที", "2 วัน 3 ชม."
+ * เวลาทำการ (1 วัน = 9 ชม.): "2 ชม. ทำการ", "1 วันทำการ 1 ชม." นาทีล้วนไม่ใส่ "ทำการ" ตาม Mockup
+ */
+export const formatDuration = (minutes: number, businessTime = false) => {
   const total = Math.abs(Math.round(minutes))
-  const days = Math.floor(total / 1440)
-  const hours = Math.floor((total % 1440) / 60)
+  const dayLength = businessTime ? BUSINESS_DAY_MINUTES : 1440
+  const days = Math.floor(total / dayLength)
+  const hours = Math.floor((total % dayLength) / 60)
   const mins = total % 60
-  const parts = [
-    days ? `${days} วัน` : '',
-    hours ? `${hours} ชม.` : '',
-    mins && !days ? `${mins} นาที` : ''
-  ].filter(Boolean)
-  return parts.length ? parts.join(' ') : '0 นาที'
+  if (days > 0) {
+    const dayText = businessTime ? `${days} วันทำการ` : `${days} วัน`
+    const rest = hours > 0 ? `${hours} ชม.` : mins > 0 ? `${mins} นาที` : ''
+    return rest ? `${dayText} ${rest}` : dayText
+  }
+  if (hours > 0) {
+    const text = mins > 0 ? `${hours} ชม. ${mins} นาที` : `${hours} ชม.`
+    return businessTime ? `${text} ทำการ` : text
+  }
+  return `${mins} นาที`
 }
 
 // สระหน้าไม่ใช่อักษรตัวแรกของชื่อ เช่น "เวช" ใช้ "ว"

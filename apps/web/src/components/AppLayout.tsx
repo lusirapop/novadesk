@@ -1,11 +1,12 @@
-import { Inbox, Plus, Search } from 'lucide-react'
+import { Gauge, Inbox, Plus, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useSearchParams } from 'react-router'
 import { useSlashFocus } from '../hooks/useSlashFocus'
 
 const navItems = [
-  { to: '/tickets', label: 'คิวงาน', icon: Inbox }
-  // เมนูอื่นตาม Mockup (งานของฉัน, ทีม, สัญญา MA, SLA วันนี้) อยู่นอกขอบเขตของ Day 1
+  { to: '/tickets', label: 'คิวงาน', icon: Inbox },
+  { to: '/sla', label: 'SLA วันนี้', icon: Gauge }
+  // เมนูอื่นตาม Mockup (งานของฉัน, ทีม, สัญญา MA) ยังอยู่นอกขอบเขต
 ]
 
 // แถบด้านบน: ช่องค้นหา (กด / เพื่อเริ่มค้นหา) และปุ่มหลัก "รับแจ้งเหตุ"
