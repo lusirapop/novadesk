@@ -7,6 +7,7 @@ import { formatThaiDate, toThaiDateString } from '../../lib/thai-date'
 import { calcSla } from '../../legacy/sla'
 import { toTicketRow } from '../../legacy/ticket-utils'
 import { isContractActive } from '../contracts/contract-service'
+import { buildSlaSteps } from './sla-steps'
 import { nextTicketCode } from './ticket-code'
 import type { CreateTicketInput, ListTicketsQuery } from './ticket-schema'
 import { sortByNextSla } from './ticket-sort'
@@ -146,6 +147,7 @@ export const getTicketByCode = async (db: Db, code: string, now: Date) => {
     site: site ?? null,
     engineer: row.engineer,
     sla: calcSla(row.ticket, row.contract.tier, now),
+    slaSteps: buildSlaSteps(row.ticket, row.contract.tier),
     events
   }
 }
