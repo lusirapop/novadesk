@@ -85,8 +85,9 @@ describe('Dispatch API', () => {
 
   // 404 ของ Resource ต้องบอกว่าไม่พบอะไร (ไม่ใช่ 404 ทั่วไปของ Route ที่ยังไม่มี Implementation)
   const expectResourceNotFound = async (res: Response, token: string) => {
+    const copy = res.clone() // clone ก่อน expectError อ่าน body ไป
     await expectError(res, 404, 'NOT_FOUND')
-    const body = (await res.clone().json()) as { error: { message: string } }
+    const body = (await copy.json()) as { error: { message: string } }
     expect(body.error.message).toContain(token)
     expect(body.error.message).not.toContain('/api/')
   }
