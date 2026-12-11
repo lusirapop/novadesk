@@ -1,6 +1,8 @@
 ---
+name: handoff
 description: อัปเดต HANDOFF.md สรุปสถานะงานก่อนจบวันหรือก่อนส่งต่อ
 argument-hint: '[หมายเหตุเพิ่มเติม]'
+disable-model-invocation: true
 allowed-tools: Read Edit Write Bash(git status) Bash(git log *) Bash(git diff *)
 ---
 
