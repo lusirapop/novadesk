@@ -655,8 +655,9 @@ const resolvedTickets = (): SeedTicket[] => {
     const active = contract.id === 'ma-2568-031' ? CONTRACTS[4]! : contract
     const site = SITES.find((s) => s.customerId === active.customerId)!
     const requiresOnsite = i % 3 === 0
-    // ทุก 7 รายการมี 1 รายการที่แก้ไขเกินเวลา เพื่อให้รายงาน SLA มีข้อมูลเกิน
-    const late = i % 7 === 3
+    // ทุก 14 รายการมี 1 รายการที่ตอบรับและแก้ไขเกินเวลา (ตกที่สัญญา Premium MA-2569-014 เสมอ)
+    // ให้หน้า SLA วันนี้มีอัตราทำได้ตาม SLA ต่ำกว่า 100% ใกล้กับ Mockup (93%)
+    const late = i % 14 === 1
     result.push({
       code,
       customerId: active.customerId,
