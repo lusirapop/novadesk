@@ -127,6 +127,8 @@ export type SlaStep = {
   dueAt: string | null
   doneAt: string | null
   metTarget: boolean | null
+  /** เสร็จช้ากว่ากำหนดกี่นาที (นาทีทำการเมื่อ businessTime) */
+  lateMinutes: number | null
 }
 
 export type TicketDetail = {

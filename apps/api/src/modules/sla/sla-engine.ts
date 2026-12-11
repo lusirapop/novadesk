@@ -53,6 +53,8 @@ export type SlaStep = {
   doneAt: string | null
   /** ทำได้ภายในกำหนดหรือไม่ (null ถ้ายังไม่เสร็จ) */
   metTarget: boolean | null
+  /** เสร็จช้ากว่ากำหนดกี่นาที (นาทีทำการสำหรับขั้นที่นับเวลาทำการ) 0 ถ้าทัน null ถ้ายังไม่เสร็จ */
+  lateMinutes: number | null
 }
 
 export type SlaNext = {
@@ -96,14 +98,26 @@ const clockFor = (businessTime: boolean, holidays: HolidaySet): Clock =>
 
 type PauseRange = { start: number; end: number | null }
 
-const toRanges = (pauses: readonly SlaPause[], reportedMs: number): PauseRange[] =>
-  pauses
+/** ช่วงหยุดนับเรียงตามเวลา รวมช่วงที่ซ้อนกันเป็นช่วงเดียว (ช่วงที่ยังไม่จบกินทุกช่วงหลังจากนั้น) */
+const toRanges = (pauses: readonly SlaPause[], reportedMs: number): PauseRange[] => {
+  const sorted = pauses
     .map((p) => ({
       start: Math.max(Date.parse(p.startedAt), reportedMs),
       end: p.endedAt === null ? null : Date.parse(p.endedAt)
     }))
     .filter((p) => p.end === null || p.end > p.start)
     .sort((a, b) => a.start - b.start)
+  const merged: PauseRange[] = []
+  for (const range of sorted) {
+    const last = merged[merged.length - 1]
+    if (last && (last.end === null || range.start <= last.end)) {
+      last.end = last.end === null || range.end === null ? null : Math.max(last.end, range.end)
+    } else {
+      merged.push({ ...range })
+    }
+  }
+  return merged
+}
 
 /** กำหนดเวลาที่เลื่อนออกไปตามช่วงหยุดนับ (R5) หรือ null ถ้าไปติดช่วงที่ยังไม่จบ */
 const dueAfterPauses = (
@@ -151,13 +165,10 @@ export const computeSla = (input: SlaInput, now: string): SlaResult => {
   const stageSteps = stagesFor(input.priority, input.requiresOnsite).map((stage): SlaStep => {
     const businessTime = isBusinessTime(stage, input.tier, input.priority)
     const targetMinutes = stageTarget(stage, input.tier, input.priority)
-    const dueMs = dueAfterPauses(
-      reportedMs,
-      targetMinutes,
-      pauses,
-      clockFor(businessTime, holidays)
-    )
+    const clock = clockFor(businessTime, holidays)
+    const dueMs = dueAfterPauses(reportedMs, targetMinutes, pauses, clock)
     const doneAt = doneAtOf[stage]
+    const doneMs = doneAt === null ? null : Date.parse(doneAt)
     return {
       key: stage,
       name: STAGE_NAMES[stage],
@@ -165,7 +176,9 @@ export const computeSla = (input: SlaInput, now: string): SlaResult => {
       businessTime,
       dueAt: iso(dueMs),
       doneAt,
-      metTarget: doneAt === null ? null : dueMs === null || Date.parse(doneAt) <= dueMs
+      metTarget: doneMs === null ? null : dueMs === null || doneMs <= dueMs,
+      lateMinutes:
+        doneMs === null ? null : dueMs === null ? 0 : Math.round(clock.between(dueMs, doneMs))
     }
   })
 
@@ -177,7 +190,8 @@ export const computeSla = (input: SlaInput, now: string): SlaResult => {
       businessTime: false,
       dueAt: null,
       doneAt: input.reportedAt,
-      metTarget: true
+      metTarget: true,
+      lateMinutes: 0
     },
     ...stageSteps
   ]

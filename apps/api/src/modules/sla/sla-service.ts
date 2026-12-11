@@ -72,10 +72,12 @@ export const getSlaSummary = async (db: Db, now: Date, filter: SlaQuery) => {
   const open = items.filter(isOpen)
 
   const breach = open.filter((e) => e.summary.state === 'breach')
+  // วัดจากเวลาครบกำหนดจริง ไม่ใช่นาทีทำการ (Standard ที่เหลือ 45 นาทีทำการตอน 17:00 ครบกำหนดพรุ่งนี้)
   const soon = open.filter(
     (e) =>
       (e.summary.state === 'ok' || e.summary.state === 'risk') &&
-      e.summary.remainingMinutes <= SOON_MINUTES
+      e.summary.dueAt !== null &&
+      Date.parse(e.summary.dueAt) - now.getTime() <= SOON_MINUTES * MINUTE_MS
   )
   const paused = open.filter((e) => e.summary.state === 'paused')
 

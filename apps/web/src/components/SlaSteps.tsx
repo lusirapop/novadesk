@@ -30,8 +30,7 @@ const doneText = (step: SlaStep, now: Date) => {
   if (step.targetMinutes === null) return time
   if (step.metTarget)
     return `${time} ภายใน ${formatDuration(step.targetMinutes, step.businessTime)}`
-  const late = (Date.parse(step.doneAt) - Date.parse(step.dueAt ?? step.doneAt)) / 60_000
-  return `${time} เกิน ${formatDuration(late)}`
+  return `${time} เกิน ${formatDuration(step.lateMinutes ?? 0, step.businessTime)}`
 }
 
 const remainingText = (sla: TicketDetail['sla'], pausedReason: string | null) => {
