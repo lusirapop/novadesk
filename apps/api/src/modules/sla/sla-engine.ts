@@ -184,9 +184,9 @@ export const computeSla = (input: SlaInput, now: string): SlaResult => {
 
   const currentIndex =
     input.status === 'resolved' ? -1 : steps.findIndex((step) => step.doneAt === null)
-  if (currentIndex === -1) return { steps, currentIndex: -1, next: null }
-
   const current = steps[currentIndex]
+  if (currentIndex === -1 || !current) return { steps, currentIndex: -1, next: null }
+
   const stage = current.key as SlaStage
   const target = current.targetMinutes ?? 0
   const clock = clockFor(current.businessTime, holidays)
