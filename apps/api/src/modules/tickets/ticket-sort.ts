@@ -1,4 +1,7 @@
-type SortableRow = { code: string; sla: { state: string; remainingMinutes: number } }
+type SortableRow = {
+  code: string
+  sla: { state: string; remainingMinutes: number; dueAt?: string | null }
+}
 
 const codeNumber = (code: string) => Number(code.replace(/^ND-/, ''))
 
@@ -11,6 +14,10 @@ export const sortByNextSla = <T extends SortableRow>(rows: T[]): T[] =>
     const pausedA = a.sla.state === 'paused' ? 1 : 0
     const pausedB = b.sla.state === 'paused' ? 1 : 0
     if (pausedA !== pausedB) return pausedA - pausedB
+    // เวลาครบกำหนดจริงก่อน เพราะ remainingMinutes ของ Standard/Basic เป็นนาทีทำการ เทียบกับ Premium ตรง ๆ ไม่ได้
+    if (a.sla.dueAt && b.sla.dueAt && a.sla.dueAt !== b.sla.dueAt) {
+      return Date.parse(a.sla.dueAt) - Date.parse(b.sla.dueAt)
+    }
     if (a.sla.remainingMinutes !== b.sla.remainingMinutes) {
       return a.sla.remainingMinutes - b.sla.remainingMinutes
     }

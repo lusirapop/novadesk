@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 // ข้อมูลทั้งหมดของ NovaDesk เป็นข้อมูลสมมติ
 // เวลาเก็บเป็นข้อความ ISO 8601 แบบ UTC เช่น 2026-12-03T05:45:00.000Z
@@ -157,6 +157,60 @@ export const holidays = sqliteTable('holidays', {
   name: text('name').notNull()
 })
 
+// ช่วงที่ Ticket อยู่ในสถานะ "รอลูกค้า" ซึ่งไม่นับเวลา SLA (R5) endedAt = null คือกำลังหยุดอยู่
+export const slaPauses = sqliteTable(
+  'sla_pauses',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    ticketId: integer('ticket_id')
+      .notNull()
+      .references(() => tickets.id),
+    startedAt: text('started_at').notNull(),
+    endedAt: text('ended_at'),
+    reason: text('reason').notNull()
+  },
+  (table) => [index('sla_pauses_ticket_idx').on(table.ticketId)]
+)
+
+// risk = ใกล้เกิน, eta_late = ช่างไปไม่ทัน, breach = เกิน SLA, premium_p1_unassigned = P1 Premium ยังไม่มีช่าง
+export const NOTIFICATION_RULE_KINDS = [
+  'risk',
+  'eta_late',
+  'breach',
+  'premium_p1_unassigned'
+] as const
+export type NotificationRuleKind = (typeof NOTIFICATION_RULE_KINDS)[number]
+
+export const notificationRules = sqliteTable('notification_rules', {
+  id: text('id').primaryKey(),
+  kind: text('kind', { enum: NOTIFICATION_RULE_KINDS }).notNull().unique(),
+  name: text('name').notNull(),
+  description: text('description').notNull(),
+  enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true)
+})
+
+// การแจ้งเตือนในแอป ครั้งเดียวต่อกฎ ต่อ Ticket ต่อขั้น ต่อสถานะ (unique index กันแจ้งซ้ำ)
+export const notifications = sqliteTable(
+  'notifications',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    ruleId: text('rule_id')
+      .notNull()
+      .references(() => notificationRules.id),
+    ticketId: integer('ticket_id')
+      .notNull()
+      .references(() => tickets.id),
+    stage: text('stage').notNull(),
+    state: text('state').notNull(),
+    message: text('message').notNull(),
+    createdAt: text('created_at').notNull(),
+    readAt: text('read_at')
+  },
+  (table) => [
+    uniqueIndex('notifications_once_idx').on(table.ruleId, table.ticketId, table.stage, table.state)
+  ]
+)
+
 export type Customer = typeof customers.$inferSelect
 export type Contract = typeof contracts.$inferSelect
 export type Site = typeof sites.$inferSelect
@@ -166,3 +220,6 @@ export type NewTicket = typeof tickets.$inferInsert
 export type TicketEvent = typeof ticketEvents.$inferSelect
 export type Holiday = typeof holidays.$inferSelect
 export type Dispatch = typeof dispatches.$inferSelect
+export type SlaPauseRow = typeof slaPauses.$inferSelect
+export type NotificationRule = typeof notificationRules.$inferSelect
+export type Notification = typeof notifications.$inferSelect

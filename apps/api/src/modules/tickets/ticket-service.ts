@@ -4,10 +4,9 @@ import type { Db } from '../../db/client'
 import { contracts, customers, engineers, sites, ticketEvents, tickets } from '../../db/schema'
 import { notFound, unprocessable } from '../../lib/errors'
 import { formatThaiDate, toThaiDateString } from '../../lib/thai-date'
-import { calcSla } from '../../legacy/sla'
-import { toTicketRow } from '../../legacy/ticket-utils'
 import { isContractActive } from '../contracts/contract-service'
-import { buildSlaSteps } from './sla-steps'
+import { loadSlaContext, slaOf, toSlaSummary } from '../sla/sla-context'
+import { toTicketRow } from './format-ticket'
 import { nextTicketCode } from './ticket-code'
 import type { CreateTicketInput, ListTicketsQuery } from './ticket-schema'
 import { sortByNextSla } from './ticket-sort'
@@ -28,7 +27,7 @@ const contains = (column: SQLiteColumn, term: string) => {
 
 /**
  * รายการ Ticket พร้อมค้นหาและตัวกรอง เรียงตามเวลาที่เหลือของ SLA ขั้นถัดไป
- * ไม่ระบุ status จะคืนเฉพาะ Ticket ที่ยังไม่ปิด (ยังใช้ legacy/ticket-utils ประกอบแถว)
+ * ไม่ระบุ status จะคืนเฉพาะ Ticket ที่ยังไม่ปิด SLA คำนวณด้วย SLA Engine (เวลาทำการ วันหยุด และหยุดนับ)
  */
 export const listTickets = async (db: Db, now: Date, filter: ListTicketsQuery = {}) => {
   const conditions: (SQL | undefined)[] = [
@@ -47,7 +46,11 @@ export const listTickets = async (db: Db, now: Date, filter: ListTicketsQuery = 
     )
   }
   const rows = await ticketRows(db).where(and(...conditions))
-  return sortByNextSla(rows.map((row) => toTicketRow(row, now)))
+  const context = await loadSlaContext(
+    db,
+    rows.map((row) => row.ticket.id)
+  )
+  return sortByNextSla(rows.map((row) => toTicketRow(row, now, context)))
 }
 
 /**
@@ -140,14 +143,17 @@ export const getTicketByCode = async (db: Db, code: string, now: Date) => {
     .where(eq(ticketEvents.ticketId, row.ticket.id))
     .orderBy(asc(ticketEvents.createdAt), asc(ticketEvents.id))
 
+  const context = await loadSlaContext(db, [row.ticket.id])
+  const sla = slaOf(row.ticket, row.contract.tier, context, now)
+
   return {
     ...row.ticket,
     customer: row.customer,
     contract: row.contract,
     site: site ?? null,
     engineer: row.engineer,
-    sla: calcSla(row.ticket, row.contract.tier, now),
-    slaSteps: buildSlaSteps(row.ticket, row.contract.tier),
+    sla: toSlaSummary(sla),
+    slaSteps: { steps: sla.steps, currentIndex: sla.currentIndex },
     events
   }
 }

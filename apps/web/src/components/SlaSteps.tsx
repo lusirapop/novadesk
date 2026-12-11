@@ -28,16 +28,16 @@ const doneText = (step: SlaStep, now: Date) => {
   if (!step.doneAt) return ''
   const time = formatDateTime(step.doneAt, now)
   if (step.targetMinutes === null) return time
-  if (step.metTarget) return `${time} ภายใน ${formatDuration(step.targetMinutes)}`
-  const late = (Date.parse(step.doneAt) - Date.parse(step.dueAt ?? step.doneAt)) / 60_000
-  return `${time} เกิน ${formatDuration(late)}`
+  if (step.metTarget)
+    return `${time} ภายใน ${formatDuration(step.targetMinutes, step.businessTime)}`
+  return `${time} เกิน ${formatDuration(step.lateMinutes ?? 0, step.businessTime)}`
 }
 
 const remainingText = (sla: TicketDetail['sla'], pausedReason: string | null) => {
   if (sla.state === 'paused') return `หยุดนับ ${pausedReason ?? 'รอลูกค้า'}`
   return sla.remainingMinutes > 0
-    ? `เหลือ ${formatDuration(sla.remainingMinutes)}`
-    : `เกิน ${formatDuration(sla.remainingMinutes)}`
+    ? `เหลือ ${formatDuration(sla.remainingMinutes, sla.businessTime)}`
+    : `เกิน ${formatDuration(sla.remainingMinutes, sla.businessTime)}`
 }
 
 // ขั้น SLA ใต้หัวข้อ: ขั้นที่ผ่านแล้วมีไอคอน check ขั้นปัจจุบันมีเส้นบนสีตาม SLA (design.md หัวข้อ 4)
@@ -71,9 +71,9 @@ export const SlaSteps = ({ steps, currentIndex, sla, pausedReason, now }: Props)
             <span className={`block text-sm ${step.metTarget ? 'text-ink-2' : 'text-sla-breach'}`}>
               {doneText(step, now)}
             </span>
-          ) : isCurrent && step.dueAt ? (
+          ) : isCurrent && (step.dueAt || sla.state === 'paused') ? (
             <span className={`block text-sm font-semibold ${CURRENT_TEXT[sla.state]}`}>
-              {sla.state === 'paused'
+              {sla.state === 'paused' || !step.dueAt
                 ? remainingText(sla, pausedReason)
                 : `ภายใน ${formatDateTime(step.dueAt, now)} ${remainingText(sla, pausedReason)}`}
             </span>
