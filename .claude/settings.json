@@ -68,5 +68,16 @@
         ]
       }
     ]
+  },
+  "extraKnownMarketplaces": {
+    "novadesk-tools": {
+      "source": {
+        "source": "github",
+        "repo": "lusirapop/novadesk"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "novadesk-team@novadesk-tools": true
   }
 }
