@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Search } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { EngineerAvatar } from '../components/EngineerAvatar'
@@ -233,11 +233,22 @@ export const TicketListPage = () => {
             </tbody>
           </table>
           {items.length === 0 ? (
-            <p className="px-3 py-6 text-center text-ink-2">
-              {q
-                ? `ไม่พบ Ticket ที่ตรงกับ "${q}" ลองค้นด้วยเลข Ticket, ชื่อลูกค้า หรือเลขสัญญา`
-                : 'ไม่มี Ticket ที่ตรงกับตัวกรอง ลองเลือก "ลูกค้า: ทั้งหมด"'}
-            </p>
+            <div className="grid justify-items-center gap-2 px-3 py-8 text-center">
+              <Search aria-hidden="true" className="size-6 text-ink-2" />
+              <p className="font-medium">
+                {q ? `ไม่พบ Ticket ที่ตรงกับ "${q}"` : 'ไม่มี Ticket ที่ตรงกับตัวกรองนี้'}
+              </p>
+              <p className="text-sm text-ink-2">
+                ลองค้นด้วยเลข Ticket, ชื่อลูกค้า หรือเลขสัญญา เช่น MA-2569
+              </p>
+              <button
+                type="button"
+                onClick={() => updateParams({ q: null, customerId: null, contractId: null })}
+                className="mt-1 rounded-sm border border-line-strong bg-surface px-3 py-1 text-sm hover:bg-paper"
+              >
+                ล้างคำค้นและตัวกรอง
+              </button>
+            </div>
           ) : (
             <div className="px-3 py-2 text-sm text-ink-2">แสดง {items.length} รายการ</div>
           )}
