@@ -1,4 +1,4 @@
-import { and, eq, ne } from 'drizzle-orm'
+import { and, eq, isNull, ne } from 'drizzle-orm'
 import type { Db } from '../../db/client'
 import {
   contracts,
@@ -215,7 +215,11 @@ export const updateDispatchStatus = async (
     .where(eq(dispatches.id, id))
     .returning()
   if (status === 'onsite') {
-    await db.update(tickets).set({ onsiteAt: timestamp }).where(eq(tickets.id, dispatch.ticketId))
+    // SLA ถึงหน้างานนับจากช่างคนแรกที่ไปถึง ไม่เขียนทับเมื่อส่งช่างรอบถัดไป
+    await db
+      .update(tickets)
+      .set({ onsiteAt: timestamp })
+      .where(and(eq(tickets.id, dispatch.ticketId), isNull(tickets.onsiteAt)))
   }
   await db.insert(ticketEvents).values({
     ticketId: dispatch.ticketId,
