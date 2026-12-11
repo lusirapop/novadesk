@@ -20,6 +20,7 @@
 | AC-4 | แต่ละรายการมี `fitsSla` และ `lateByMinutes` เทียบกับเวลาที่เหลือของขั้น "ถึงหน้างาน" (ใช้เป้าหมาย SLA เดิมของ `legacy/sla.ts` ไปก่อน)                                                                                                       |
 | AC-5 | `POST /api/tickets/:code/dispatches` ส่งช่างได้เฉพาะ Ticket ที่ต้องไปหน้างาน ไม่เช่นนั้นตอบ 422 `ONSITE_NOT_REQUIRED` และมีการส่งช่างที่ยังไม่จบได้ครั้งละ 1 รายการ ไม่เช่นนั้นตอบ 409 `DISPATCH_ALREADY_ACTIVE`                                      |
 | AC-6 | `PATCH /api/dispatches/:id` เปลี่ยนสถานะตามลำดับ `assigned → en_route → onsite → done` เท่านั้น ข้ามขั้นหรือย้อนตอบ 409 `INVALID_TRANSITION` เมื่อเป็น `onsite` บันทึก `onsiteAt` ของ Ticket และทุกการเปลี่ยนสถานะสร้างเหตุการณ์ใน `ticket_events` |
+| AC-7 | หน้า `/tickets/:code` ตาม `02-ticket-detail.png`: ขั้น SLA 4 ขั้น (`<ol>` + `aria-current="step"`), แผงส่งช่างที่เป็น `role="listbox"` รองรับลูกศรขึ้นลง Enter และ Esc, ปุ่ม "ส่ง[ชื่อ]ไปหน้างาน" และ Toast "ส่ง[ชื่อ]ไปหน้างานแล้ว"                  |
 
 ## การตัดสินใจเพิ่มเติม (สเปกเดิมไม่ได้ระบุ)
 

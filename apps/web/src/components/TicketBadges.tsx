@@ -8,6 +8,7 @@ import {
   type LucideIcon
 } from 'lucide-react'
 import type { ContractTier, TicketStatus } from '../lib/api'
+import { PRIORITY_WORDS } from '../lib/format'
 
 // ระดับสัญญา: แยกด้วยกรอบ ไม่ใช้สี (ดู design.md หัวข้อ 4)
 export const TierBadge = ({ tier, label }: { tier: ContractTier; label: string }) => {
@@ -15,8 +16,14 @@ export const TierBadge = ({ tier, label }: { tier: ContractTier; label: string }
   return <span className={`tier ${variant}`}>{label}</span>
 }
 
-// Priority: ขีด 4 ระดับพร้อมขีดว่าง
-export const PriorityBars = ({ level }: { level: 1 | 2 | 3 | 4 }) => (
+// Priority: ขีด 4 ระดับพร้อมขีดว่าง (showWord แสดงคำ เช่น "P2 สูง" ในหน้ารายละเอียด)
+export const PriorityBars = ({
+  level,
+  showWord = false
+}: {
+  level: 1 | 2 | 3 | 4
+  showWord?: boolean
+}) => (
   <span className="priority" data-level={level}>
     <i aria-hidden="true">
       <b />
@@ -25,6 +32,7 @@ export const PriorityBars = ({ level }: { level: 1 | 2 | 3 | 4 }) => (
       <b />
     </i>
     P{level}
+    {showWord ? ` ${PRIORITY_WORDS[level]}` : ''}
   </span>
 )
 

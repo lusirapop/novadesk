@@ -1,6 +1,6 @@
 import { ChevronDown, Search } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { EngineerAvatar } from '../components/EngineerAvatar'
 import { SlaFuse } from '../components/SlaFuse'
 import { PriorityBars, StatusLabel, TierBadge } from '../components/TicketBadges'
@@ -205,7 +205,9 @@ export const TicketListPage = () => {
                 >
                   <td className="px-3 py-3 text-sm whitespace-nowrap text-ink-2">{ticket.code}</td>
                   <td className="px-3 py-3">
-                    <div className="font-medium">{ticket.title}</div>
+                    <Link to={`/tickets/${ticket.code}`} className="font-medium hover:underline">
+                      {ticket.title}
+                    </Link>
                     <div className="text-sm text-ink-2">{ticket.customer.name}</div>
                   </td>
                   <td className="px-3 py-3">
@@ -218,7 +220,7 @@ export const TicketListPage = () => {
                     <StatusLabel status={ticket.status} label={ticket.statusLabel} />
                   </td>
                   <td className="px-3 py-3">
-                    <EngineerAvatar engineer={ticket.engineer} />
+                    <EngineerAvatar engineer={ticket.engineer} ticketCode={ticket.code} />
                   </td>
                   <td className="px-3 py-3">
                     <SlaFuse
