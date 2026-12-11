@@ -1,37 +1,35 @@
 # HANDOFF
 
-อัปเดตล่าสุด: 11 ธ.ค. 2569 14:01 | Branch: feature/dispatch-engineer
+อัปเดตล่าสุด: 11 ธ.ค. 2569 17:10 | Branch: feature/sla-alerts
 
 ## เสร็จแล้ว
 
-- สเปก `docs/specs/dispatch.md` AC-1 ถึง AC-7 (Workshop Day 2)
-- API ส่งช่าง: `GET /api/tickets/:code/engineer-suggestions`, `POST /api/tickets/:code/dispatches`, `PATCH /api/dispatches/:id` + Migration `0003` (ตาราง `dispatches`)
-- `onsite_at` ไม่ถูกเขียนทับเมื่อส่งช่างรอบสอง (เทสต์ `dispatch-onsite.test.ts`)
-- `GET /api/tickets/:code` มี `slaSteps` (ขั้น SLA พร้อมเวลาครบกำหนด) จาก `modules/tickets/sla-steps.ts`
-- หน้า `/tickets/:code` (AC-7): ขั้น SLA `<ol aria-current="step">`, แผง SLA ขั้นถัดไป, ตัวเลือกช่าง `role="listbox"` (↑↓ Home End Enter Esc), ปุ่ม "ส่ง[ชื่อ]ไปหน้างาน", Toast, แผงลูกค้าและสัญญา
-- "ส่งช่าง" และชื่อเรื่องในคิวงานลิงก์ไปหน้ารายละเอียดแล้ว
-- ภาพหน้าจอ: `docs/screenshots/day2-ticket-detail.png`, `day2-dispatch-toast.png`
-- `npm test` ผ่าน 202/202, typecheck และ lint ผ่าน, code-reviewer รีวิว UI และแก้ข้อ "ต้องแก้" แล้ว
+- แผน `docs/plans/day3-sla-alerts.md` (40 กรณีทดสอบ) และเนื้อหา Issue `docs/issues/sla.md` (AC-1 ถึง AC-11)
+- SLA Engine ฟังก์ชันล้วนใน `apps/api/src/modules/sla/`: เวลาทำการ จ.-ศ. 08:30-17:30, วันหยุดจากตาราง `holidays`, หยุดนับจาก `sla_pauses` (รวมช่วงซ้อน), เกณฑ์ 25%, ข้อความ R6
+- Migration `0004`: `sla_pauses`, `notification_rules`, `notifications` (unique กันแจ้งซ้ำ) + seed กฎ 4 ข้อ
+- API: `GET /api/sla/summary`, `GET /api/sla/attention`, `POST /api/sla/check`, `GET/PATCH /api/notification-rules`, `GET /api/notifications`
+- คิวงานและหน้ารายละเอียดใช้ Engine (เรียงตามเวลาครบกำหนด), `legacy/sla.ts` เหลือ re-export `@deprecated`
+- หน้า `/sla` ตาม `03-sla-dashboard.png` + เมนู "SLA วันนี้", ภาพ `docs/screenshots/day3-sla-dashboard.png`
+- `npm test` 276/276, typecheck ผ่าน, lint ของ `apps/` ผ่าน, `/code-review high` แก้ 4 ข้อแล้ว, `/security-review` ไม่พบช่องโหว่
 
 ## กำลังทำ / ค้างอยู่
 
-- ยังไม่ได้ push และยังไม่ได้เปิด PR `feature/dispatch-engineer` → main (ห้าม Merge รอ Automated Review วันที่ 3)
-- ส่วนของ Mockup ที่ยังไม่มี API จึงยังไม่ทำ: ปุ่ม "รวมกับ Ticket อื่น", "ปิด Ticket", ช่องตอบลูกค้า/บันทึกภายใน
-- ตัวเลือกช่างบอกที่อยู่ช่างแบบทั่วไป (เช่น "กำลังทำงานอื่น") เพราะ API แนะนำช่างไม่ส่งชื่อหน้างานและเลข Ticket ที่ช่างทำอยู่
-- ยังไม่มีหน้าจอเปลี่ยนสถานะ Dispatch (en_route/onsite/done) และ API ยังไม่มี GET dispatch ของ Ticket
-- แผงส่งช่างซ่อนเมื่อ Ticket มีช่างแล้ว (เช่น ND-2035) ต้องตกลงกติกาว่าส่งช่างซ้ำได้เมื่อไร
-- แผง "ช่างผู้รับผิดชอบ" หลังส่งช่างไม่มีใน Mockup ต้องยืนยันกับทีม
-- `apps/web` ยังไม่มีชุดเทสต์ (ต้องติดตั้ง Package ใหม่ ต้องถามก่อน)
-- Issue จาก Characterization Test (Lab 6.2) ยังไม่แก้: `toCsv` ไม่ครอบ `,`, `sortByCodeDesc` เรียงแบบข้อความ, `validateTicket` ยอมทศนิยม
+- ยังไม่ได้สร้าง Issue บน GitHub และยังไม่ได้เปิด PR `feature/sla-alerts` → main
+- ตัวเลือกช่าง (`dispatch-service.ts`) ยังนับเวลาถึงหน้างานแบบนาฬิกา เพราะ `dispatch.test.ts` ของ Day 2 ล็อกค่าไว้ ต้องขออนุมัติแก้เทสต์
+- `tickets/sla-steps.ts` ไม่มีผู้เรียกแล้วแต่ยังอยู่พร้อมเทสต์ (ลบได้เมื่ออนุมัติ)
+- ยังไม่มี API เปลี่ยนสถานะเป็น/ออกจาก "รอลูกค้า" ที่บันทึก `sla_pauses` (ช่วงหยุดมาจาก seed เท่านั้น)
+- กฎ `eta_late` เปิดปิดได้แต่ยังไม่สร้างการแจ้งเตือน, ปุ่มออกรายงานยังปิดใช้, ตัวตั้งเวลาเรียก check ทุก 1 นาทียังไม่มี
+- หน้า `/sla` เพิ่มจำนวนที่ยังไม่อ่านและรายการ "ล่าสุด" ในแผงการแจ้งเตือน (ไม่มีใน Mockup ต้องยืนยัน)
 
 ## ปัญหาที่พบและสิ่งที่ลองแล้ว
 
-- `npm run db:reset` ขณะ `npm run dev` รันอยู่ API ยังอ่านไฟล์ฐานข้อมูลเดิม ต้องหยุด dev แล้ว reset แล้วเปิดใหม่
-- Playwright 1.65 ในโปรเจกต์ต้องการ Chromium 1255 แต่เครื่องมี 1234 ใช้ `executablePath` ชี้ 1234 แทน
-- SLA ยังนับเวลานาฬิกา (`legacy/sla.ts` และ `sla-steps.ts` ใช้เป้าหมายชุดเดียวกัน) Standard/Basic ยังไม่มีคำว่า "ทำการ"
+- Seed เดิมให้ Ticket "ช้า" ตกที่ Basic/P4 ทั้งหมด อัตรา SLA จึงเป็น 100% ย้ายไปที่ Premium ได้ 94%
+- `sla_pauses` สร้างเฉพาะ `db:reset` เพราะเทสต์เดิมลบ `tickets` ทั้งตาราง (ติด Foreign Key)
+- `npm run lint` ล้มที่ `.claude/hooks/session-context.mjs:43` (empty catch จาก Starter Kit มีมาตั้งแต่ PR #5)
+- `db:reset` ขณะ dev รันอยู่ API ยังอ่านไฟล์เดิม ต้องหยุด dev ก่อน
 
 ## ขั้นต่อไป (เรียงตามลำดับ)
 
-1. Push `feature/dispatch-engineer` และเปิด PR พร้อมภาพหน้าจอ (ไม่ Merge)
-2. Day 3: แทน `legacy/sla.ts` และ `sla-steps.ts` ด้วย SLA Engine ที่นับเวลาทำการ
-3. ตกลงขอบเขตหน้าจอติดตามสถานะ Dispatch และกติกาการส่งช่างซ้ำ
+1. สร้าง Issue จาก `docs/issues/sla.md` แล้วเปิด PR พร้อม "Closes #<เลข>" และรอ CI + Claude Code Review
+2. ตัดสินเรื่องตัวเลือกช่างและ `sla-steps.ts` แล้วแก้พร้อมเทสต์
+3. ผู้ใช้ตรวจ Files changed แล้วกด Merge เอง
