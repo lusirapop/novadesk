@@ -10,7 +10,7 @@ const CLOCK_DAY = 24 * HOUR
 const joinUnits = (first: string, second: string | null) => (second ? `${first} ${second}` : first)
 
 /** ระยะเวลาแบบไม่มีเครื่องหมาย เช่น "1 ชม. 15 นาที", "2 ชม. ทำการ", "1 วันทำการ 1 ชม." */
-export const formatDuration = (minutes: number, businessTime: boolean) => {
+export const formatDuration = (minutes: number, businessTime = false) => {
   const total = Math.abs(Math.round(minutes))
   const dayLength = businessTime ? BUSINESS_DAY_MINUTES : CLOCK_DAY
   const days = Math.floor(total / dayLength)

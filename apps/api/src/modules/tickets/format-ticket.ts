@@ -1,5 +1,5 @@
 import type { Contract, Customer, Engineer, Ticket } from '../../db/schema'
-import { calcSla } from '../../legacy/sla'
+import { calcSlaSummary, EMPTY_SLA_CONTEXT, type SlaContext } from '../sla/sla-context'
 
 // ตัวช่วยแปลงข้อมูล Ticket เป็นข้อความสำหรับแสดงผล (ย้ายมาจาก legacy/ticket-utils.ts พร้อม Type)
 // พฤติกรรมต้องเหมือนเดิมทุกกรณี ดู Characterization Test ใน legacy/ticket-utils.test.ts
@@ -88,8 +88,15 @@ export type TicketJoinRow = {
   engineer: Engineer | null
 }
 
-/** ประกอบแถวของรายการ Ticket ให้หน้าเว็บ */
-export const toTicketRow = (row: TicketJoinRow, now?: Date) => {
+/**
+ * ประกอบแถวของรายการ Ticket ให้หน้าเว็บ
+ * ส่ง context ที่โหลดด้วย loadSlaContext เพื่อให้ SLA นับวันหยุดและช่วงหยุดนับถูกต้อง
+ */
+export const toTicketRow = (
+  row: TicketJoinRow,
+  now: Date = new Date(),
+  context: SlaContext = EMPTY_SLA_CONTEXT
+) => {
   const { ticket, customer, contract, engineer } = row
   return {
     id: ticket.id,
@@ -112,7 +119,7 @@ export const toTicketRow = (row: TicketJoinRow, now?: Date) => {
     engineer: engineer?.id
       ? { id: engineer.id, name: engineer.name, initials: engineer.initials }
       : null,
-    sla: calcSla(ticket, contract.tier, now)
+    sla: calcSlaSummary(ticket, contract.tier, now, context)
   }
 }
 

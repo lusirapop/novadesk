@@ -4,7 +4,9 @@ import {
   customers,
   engineers,
   holidays,
+  notificationRules,
   sites,
+  slaPauses,
   ticketEvents,
   tickets,
   type NewTicket
@@ -340,12 +342,45 @@ export const buildHolidays = (years: number[]) => {
     .map(([date, name]) => ({ date, name }))
 }
 
+// กฎการแจ้งเตือนตาม Mockup 03-sla-dashboard.png (รอบนี้แจ้งในแอปเท่านั้น)
+export const NOTIFICATION_RULES = [
+  {
+    id: 'rule-risk',
+    kind: 'risk',
+    name: 'เหลือเวลา 25% ของ SLA ขั้นใดก็ได้',
+    description: 'แจ้งช่างผู้รับผิดชอบและหัวหน้าทีม',
+    enabled: true
+  },
+  {
+    id: 'rule-eta-late',
+    kind: 'eta_late',
+    name: 'เวลาเดินทางของช่างเกินเวลาที่เหลือก่อนถึงหน้างาน',
+    description: 'แจ้งหัวหน้าทีมให้ส่งช่างคนอื่น',
+    enabled: true
+  },
+  {
+    id: 'rule-breach',
+    kind: 'breach',
+    name: 'เกิน SLA',
+    description: 'แจ้งหัวหน้าทีมและผู้ดูแลลูกค้า (Account)',
+    enabled: true
+  },
+  {
+    id: 'rule-p1-unassigned',
+    kind: 'premium_p1_unassigned',
+    name: 'P1 ของสัญญา Premium ยังไม่มีช่างเกิน 10 นาที',
+    description: 'แจ้งทุกคนในทีม',
+    enabled: false
+  }
+] satisfies (typeof notificationRules.$inferInsert)[]
+
 export const seedReference = async (db: Db) => {
   await db.insert(customers).values(CUSTOMERS)
   await db.insert(contracts).values(CONTRACTS)
   await db.insert(sites).values(SITES)
   await db.insert(engineers).values(ENGINEERS)
   await db.insert(holidays).values(buildHolidays([2026, 2027]))
+  await db.insert(notificationRules).values(NOTIFICATION_RULES)
 }
 
 type SeedTicket = Omit<NewTicket, 'reportedAt' | 'acknowledgedAt' | 'onsiteAt' | 'resolvedAt'> & {
@@ -355,6 +390,8 @@ type SeedTicket = Omit<NewTicket, 'reportedAt' | 'acknowledgedAt' | 'onsiteAt' |
   ackAfter?: number
   onsiteAfter?: number
   resolvedAfter?: number
+  /** เริ่มรอลูกค้า (หยุดนับ SLA) หลังรับแจ้งกี่นาที ใช้กับสถานะ waiting_customer (ค่าเริ่มต้น = เวลาตอบรับ) */
+  pausedAfter?: number
 }
 
 // Ticket ที่ยังไม่ปิด (เลข 4 หลักทั้งหมด)
@@ -504,7 +541,8 @@ const OPEN_TICKETS: SeedTicket[] = [
     requiresOnsite: true,
     pausedReason: 'รอลูกค้าเปิดห้อง Server',
     reportedAgo: 400,
-    ackAfter: 60
+    ackAfter: 60,
+    pausedAfter: 90
   },
   {
     code: 'ND-2032',
@@ -553,7 +591,8 @@ const OPEN_TICKETS: SeedTicket[] = [
     engineerId: 'eng-wichai',
     pausedReason: 'รออนุมัติ Downtime',
     reportedAgo: 1500,
-    ackAfter: 20
+    ackAfter: 20,
+    pausedAfter: 60
   },
   {
     code: 'ND-2019',
@@ -592,7 +631,8 @@ const minutesAfter = (iso: string, minutes: number) =>
   new Date(new Date(iso).getTime() + minutes * 60_000).toISOString()
 
 const toRow = (ticket: SeedTicket, now: Date): NewTicket => {
-  const { reportedAgo, ackAfter, onsiteAfter, resolvedAfter, ...rest } = ticket
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- pausedAfter ใช้สร้าง sla_pauses ไม่ใช่คอลัมน์ของ tickets
+  const { reportedAgo, ackAfter, onsiteAfter, resolvedAfter, pausedAfter, ...rest } = ticket
   const reportedAt = minutesBefore(now, reportedAgo)
   return {
     ...rest,
@@ -653,10 +693,34 @@ export const seedTickets = async (db: Db, list: SeedTicket[], now: Date) => {
   return rows
 }
 
+/** ช่วงหยุดนับที่ยังไม่จบของ Ticket ที่กำลังรอลูกค้า (ใช้กับ db:reset เท่านั้น เทสต์ที่ต้องการช่วงหยุดนับให้ใส่เอง) */
+const seedOpenPauses = async (
+  db: Db,
+  list: SeedTicket[],
+  rows: { id: number; reportedAt: string; pausedReason: string | null }[]
+) => {
+  const pauses = list.flatMap((seed, i) => {
+    const row = rows[i]
+    if (!row || seed.status !== 'waiting_customer') return []
+    const after = seed.pausedAfter ?? seed.ackAfter ?? 0
+    return [
+      {
+        ticketId: row.id,
+        startedAt: minutesAfter(row.reportedAt, after),
+        endedAt: null,
+        reason: row.pausedReason ?? 'รอลูกค้า'
+      }
+    ]
+  })
+  if (pauses.length > 0) await db.insert(slaPauses).values(pauses)
+}
+
 /** ข้อมูลสำหรับเครื่องพัฒนา (npm run db:reset) */
 export const seedDev = async (db: Db, now = new Date()) => {
   await seedReference(db)
-  const rows = await seedTickets(db, [...resolvedTickets(), ...OPEN_TICKETS], now)
+  const list = [...resolvedTickets(), ...OPEN_TICKETS]
+  const rows = await seedTickets(db, list, now)
+  await seedOpenPauses(db, list, rows)
 
   // บทสนทนาของ ND-2042 ตาม Mockup 02-ticket-detail.png
   const nd2042 = rows.find((row) => row.code === 'ND-2042')
